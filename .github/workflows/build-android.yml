@@ -13,28 +13,26 @@ jobs:
       GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android packages
+      - name: Install Android SDK Packages
         run: |
-          sdkmanager --sdk_root="$ANDROID_HOME" \
+          sdkmanager --install \
             "platform-tools" \
             "build-tools;34.0.0" \
-            "platforms;android-34" \
-            "cmake;3.10.2.4988404" \
-            "ndk;23.2.8568313"
+            "platforms;android-34"
 
-      - name: Create debug keystore
+      - name: Create Debug Keystore
         run: |
           keytool -genkeypair -v \
             -keystore "$RUNNER_TEMP/debug.keystore" \
@@ -42,53 +40,85 @@ jobs:
             -alias androiddebugkey \
             -keypass android \
             -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA -keysize 2048 -validity 10000
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000
+
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
 
-      - name: Download Godot
+      - name: Download Godot 4.4.1
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
           chmod +x Godot_v4.4.1-stable_linux.x86_64
 
-      - name: Install export templates
+      - name: Install Godot Export Templates
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+
           mkdir -p /tmp/godot-templates
           unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/godot-templates
+
           mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
           cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
-      - name: Find project folder
+      - name: Find Godot Project
         run: |
-          echo "Isi repository:"
-          ls -la
-          echo "Cari project.godot:"
-          find . -type f -name project.godot
           PROJECT_FILE="$(find . -type f -name project.godot -print -quit)"
+
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: project.godot tidak ditemukan!"
-            exit 1
-          fi
-          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
-          echo "Folder project: $PROJECT_DIR"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          if [ ! -f "$PROJECT_DIR/export_presets.cfg" ]; then
-            echo "ERROR: export_presets.cfg tidak ditemukan di $PROJECT_DIR"
+            echo "ERROR: project.godot tidak ditemukan"
             exit 1
           fi
 
-      - name: Import project
+          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
+
+          echo "Project ditemukan: $PROJECT_DIR"
+
+          if [ ! -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            echo "ERROR: export_presets.cfg tidak ditemukan"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Configure Android SDK
+        run: |
+          mkdir -p ~/.config/godot
+
+          cat > ~/.config/godot/editor_settings-4.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+
+      - name: Import Godot Project
         run: |
           ./Godot_v4.4.1-stable_linux.x86_64 \
-            --headless --editor --path "$PROJECT_DIR" --quit
+            --headless \
+            --editor \
+            --path "$PROJECT_DIR" \
+            --quit
 
       - name: Export Android APK
         run: |
           mkdir -p build
+
           ./Godot_v4.4.1-stable_linux.x86_64 \
-            --headless --path "$PROJECT_DIR" \
-            --export-debug "Android" build/CITY-LIFE-ONLINE.apk
+            --verbose \
+            --headless \
+            --path "$PROJECT_DIR" \
+            --export-debug "Android" \
+            build/CITY-LIFE-ONLINE.apk
+
+      - name: Check APK
+        run: |
+          if [ ! -f build/CITY-LIFE-ONLINE.apk ]; then
+            echo "ERROR: APK tidak berhasil dibuat"
+            exit 1
+          fi
+
+          ls -lh build/CITY-LIFE-ONLINE.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
