@@ -1,27 +1,40 @@
 
-name: Build CITY LIFE ONLINE Android
+name: Build CITY LIFE ONLINE APK
 
 on:
   workflow_dispatch:
 
 jobs:
-  build:
+  export:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Show project files
+      - name: Install Godot
         run: |
-          pwd
-          ls -la
-          find . -maxdepth 4 -type f
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip Godot_v4.4.1-stable_linux.x86_64.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
 
-      - name: Upload complete repository
+      - name: Download export templates
+        run: |
+          mkdir -p ~/.cache/godot
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p /tmp/templates
+          unzip -q Godot_v4.4.1-stable_export_templates.tpz -d /tmp/templates
+          mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
+          cp -r /tmp/templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
+
+      - name: Check project
+        run: |
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Upload project for next setup
         uses: actions/upload-artifact@v4
         with:
-          name: CITY-LIFE-ONLINE-Project
+          name: CITY-LIFE-ONLINE-Ready-Project
           path: .
           include-hidden-files: true
           if-no-files-found: error
