@@ -1,0 +1,34 @@
+
+name: Extract Game Project
+
+on:
+  push:
+    paths:
+      - 'CITY-LIFE-ONLINE-Godot-Starter-with-Logo.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        run: |
+          mkdir extracted
+          unzip -o CITY-LIFE-ONLINE-Godot-Starter-with-Logo.zip -d extracted
+          cp -a extracted/. .
+          rm -rf extracted
+          rm -f CITY-LIFE-ONLINE-Godot-Starter-with-Logo.zip
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract CITY LIFE ONLINE project" || exit 0
+          git push
+          
