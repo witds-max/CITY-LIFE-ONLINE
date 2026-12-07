@@ -58,15 +58,20 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
           cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
+      - name: Check project files
+        run: |
+          test -f CITY-LIFE-ONLINE/project.godot
+          test -f CITY-LIFE-ONLINE/export_presets.cfg
+
       - name: Import project
         run: |
-          ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path CITY-LIFE-ONLINE --quit
 
       - name: Export Android APK
         run: |
           mkdir -p build
           ./Godot_v4.4.1-stable_linux.x86_64 \
-            --headless --path . \
+            --headless --path CITY-LIFE-ONLINE \
             --export-debug "Android" build/CITY-LIFE-ONLINE.apk
 
       - name: Upload APK
