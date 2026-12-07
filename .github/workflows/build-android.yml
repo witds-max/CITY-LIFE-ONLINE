@@ -1,4 +1,3 @@
-
 name: Build CITY LIFE ONLINE APK
 
 on:
@@ -9,8 +8,6 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      ANDROID_HOME: ${{ runner.temp }}/android-sdk
-      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
       GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
       GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
 
@@ -26,8 +23,6 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: ''
 
       - name: Install Android packages
         run: |
@@ -80,4 +75,3 @@ jobs:
           name: CITY-LIFE-ONLINE-APK
           path: build/CITY-LIFE-ONLINE.apk
           if-no-files-found: error
-          
