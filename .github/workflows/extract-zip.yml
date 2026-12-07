@@ -1,7 +1,7 @@
-
 name: Extract Game Project
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'CITY-LIFE-ONLINE-Godot-Starter-with-Logo.zip'
