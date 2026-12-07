@@ -1,3 +1,4 @@
+
 name: Build CITY LIFE ONLINE APK
 
 on:
@@ -58,20 +59,35 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.4.1.stable
           cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.4.1.stable/
 
-      - name: Check project files
+      - name: Find project folder
         run: |
-          test -f CITY-LIFE-ONLINE/project.godot
-          test -f CITY-LIFE-ONLINE/export_presets.cfg
+          echo "Isi repository:"
+          ls -la
+          echo "Cari project.godot:"
+          find . -type f -name project.godot
+          PROJECT_FILE="$(find . -type f -name project.godot -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: project.godot tidak ditemukan!"
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
+          echo "Folder project: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          if [ ! -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            echo "ERROR: export_presets.cfg tidak ditemukan di $PROJECT_DIR"
+            exit 1
+          fi
 
       - name: Import project
         run: |
-          ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path CITY-LIFE-ONLINE --quit
+          ./Godot_v4.4.1-stable_linux.x86_64 \
+            --headless --editor --path "$PROJECT_DIR" --quit
 
       - name: Export Android APK
         run: |
           mkdir -p build
           ./Godot_v4.4.1-stable_linux.x86_64 \
-            --headless --path CITY-LIFE-ONLINE \
+            --headless --path "$PROJECT_DIR" \
             --export-debug "Android" build/CITY-LIFE-ONLINE.apk
 
       - name: Upload APK
@@ -80,3 +96,4 @@ jobs:
           name: CITY-LIFE-ONLINE-APK
           path: build/CITY-LIFE-ONLINE.apk
           if-no-files-found: error
+          
